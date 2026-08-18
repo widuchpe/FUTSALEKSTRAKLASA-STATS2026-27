@@ -69,7 +69,7 @@
         <div class="grid">
             {% for p in players %}
             <a class="card player-card" href="{{ url_for('player_detail', player_id=p['player_id']) }}">
-                <div class="avatar">{{ p['player_name'][0]|upper }}</div>
+                <div class="avatar" style="background: {{ avatar_color(p['player_name']) }};">{{ player_initials(p['player_name']) }}</div>
                 <div>
                     <div class="name">{{ p['player_name'] }}</div>
                     {% if p['position'] %}<span class="pill">{{ p['position'] }}</span>{% endif %}

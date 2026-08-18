@@ -12,14 +12,15 @@
         <a class="back" href="{{ url_for('team_detail', team_id=player['team_id']) }}">&larr; {{ player['team_name'] }}</a>
 
         {% set logo = team_logo(player['team_name']) %}
-        <div class="hero{% if logo %} hero-with-logo{% endif %}">
-            {% if logo %}
-            <img class="hero-logo" src="{{ url_for('static', filename='logos/' + logo) }}" alt="{{ player['team_name'] }}">
-            {% endif %}
+        <div class="hero hero-with-logo">
+            <div class="avatar avatar-lg" style="background: {{ avatar_color(player['player_name']) }};">{{ player_initials(player['player_name']) }}</div>
             <div>
                 <div class="kicker">Zawodnik</div>
                 <h1>{{ player['player_name'] }}</h1>
-                <div class="meta">{{ player['team_name'] }}{% if player['position'] %} &middot; {{ player['position'] }}{% endif %}</div>
+                <div class="meta">
+                    {% if logo %}<img class="meta-logo" src="{{ url_for('static', filename='logos/' + logo) }}" alt="">{% endif %}
+                    {{ player['team_name'] }}{% if player['position'] %} &middot; {{ player['position'] }}{% endif %}
+                </div>
             </div>
         </div>
 

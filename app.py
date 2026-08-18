@@ -11,6 +11,7 @@ from docx.oxml import OxmlElement
 from datetime import datetime
 import io
 import os
+import hashlib
 
 app = Flask(__name__)
 DB_PATH = "reports.db"
@@ -39,6 +40,33 @@ TEAM_LOGOS = {
     "Texom Eurobus Przemyśl": "texom-eurobus-przemysl.png",
 }
 app.jinja_env.globals["team_logo"] = lambda team_name: TEAM_LOGOS.get(team_name)
+
+AVATAR_PALETTE = [
+    "#0C2A4E",
+    "#579AD1",
+    "#1F6F5C",
+    "#6B5B95",
+    "#B0563E",
+    "#3F7BAD",
+    "#4A5568",
+    "#0F4C5C",
+]
+
+
+def avatar_color(name):
+    digest = hashlib.md5(name.encode("utf-8")).hexdigest()
+    return AVATAR_PALETTE[int(digest, 16) % len(AVATAR_PALETTE)]
+
+
+def player_initials(name):
+    parts = name.split()
+    if len(parts) >= 2:
+        return (parts[0][0] + parts[-1][0]).upper()
+    return parts[0][0].upper() if parts else "?"
+
+
+app.jinja_env.globals["avatar_color"] = avatar_color
+app.jinja_env.globals["player_initials"] = player_initials
 
 
 def get_db():

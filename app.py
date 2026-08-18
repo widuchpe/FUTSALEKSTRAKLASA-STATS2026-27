@@ -20,7 +20,6 @@ NAVY = RGBColor(0x0C, 0x2A, 0x4E)
 MUTED = RGBColor(0x64, 0x74, 0x8B)
 FONT_NAME = "Helvetica Neue"
 
-# herby drużyn (static/logos/) - pobrane z oficjalnej strony futsalekstraklasa.pl
 TEAM_LOGOS = {
     "Jagiellonia Białystok": "jagiellonia-bialystok.png",
     "FC Reiter Toruń": "fc-reiter-torun.png",
@@ -42,10 +41,6 @@ TEAM_LOGOS = {
 app.jinja_env.globals["team_logo"] = lambda team_name: TEAM_LOGOS.get(team_name)
 
 
-# ---------------------------------------------------------------
-# BAZA DANYCH - odpowiednik schema.sql, tylko w SQLite zamiast Oracle
-# ---------------------------------------------------------------
-
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -56,9 +51,6 @@ def get_db():
 def init_db():
     conn = get_db()
 
-    # migracja: stara wersja apki (klienci/projekty) miała tabelę
-    # generated_reports z kolumną project_id - trzeba ją odłożyć na bok,
-    # zanim stworzymy nową wersję z kolumną player_id
     old_table = conn.execute(
         "SELECT sql FROM sqlite_master WHERE type='table' AND name='generated_reports'"
     ).fetchone()
@@ -141,7 +133,6 @@ def init_db():
 
 
 def get_upcoming_fixtures(conn, team_id, limit=3):
-    """Najbliższe mecze drużyny (dom i wyjazd), posortowane wg kolejki."""
     rows = conn.execute(
         "SELECT f.round, f.match_date, "
         "       CASE WHEN f.home_team_id=? THEN 'dom' ELSE 'wyjazd' END AS venue, "
@@ -155,14 +146,6 @@ def get_upcoming_fixtures(conn, team_id, limit=3):
     ).fetchall()
     return rows
 
-
-# ---------------------------------------------------------------
-# GENEROWANIE RAPORTU (Word) - statystyki zawodnika liczone w pandas,
-# a wynikowy plik trafia jako BLOB do bazy. Wspólny wygląd (czcionka
-# Helvetica, granatowe nagłówki, cieniowane tabele) trzymają poniższe
-# funkcje pomocnicze, żeby oba raporty (zawodnika i drużyny) wyglądały
-# jak jeden spójny, firmowy dokument.
-# ---------------------------------------------------------------
 
 def _configure_document(doc):
     normal = doc.styles["Normal"]
@@ -179,8 +162,6 @@ def _configure_document(doc):
 
 
 def _add_letterhead(doc, title, subtitle_lines, logo_filename=None):
-    """Herb drużyny (jeśli jest) + tytuł + linijki podtytułu (np. drużyna,
-    data wygenerowania) - stała "główka" na początku każdego raportu."""
     if logo_filename:
         logo_path = os.path.join(STATIC_DIR, "logos", logo_filename)
         if os.path.exists(logo_path):
@@ -201,9 +182,6 @@ def _shade_cell(cell, hex_color):
 
 
 def _add_table(doc, headers, data_rows, numeric_cols=()):
-    """Buduje stylizowaną tabelę: granatowy nagłówek z białym, pogrubionym
-    tekstem, czcionka Helvetica w każdej komórce, kolumny liczbowe
-    wyrównane do prawej - tak jak w prawdziwych raportach biznesowych."""
     table = doc.add_table(rows=1, cols=len(headers))
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -280,14 +258,6 @@ def build_report_bytes(team_name, player_name, position, matches, goals, assists
 
 
 def build_team_report_bytes(team_name, rows, official_stats=None, league_avg=None, fixtures=None):
-    """rows: lista wierszy (player_name, position, matches, goals, assists) -
-    najnowsze statystyki każdego zawodnika drużyny. Pandas liczy wskaźniki
-    i ranking, python-docx generuje szczegółowy raport zbiorczy.
-
-    official_stats: wiersz z team_official_stats (oficjalna tabela ligowa)
-    lub None. league_avg: dict ze średnią ligową goals_for/match i
-    goals_against/match (do porównania drużyny z resztą ligi).
-    fixtures: lista najbliższych meczów (round, match_date, venue, opponent)."""
     df = pd.DataFrame(rows, columns=["player_name", "position", "matches", "goals", "assists"])
     df[["matches", "goals", "assists"]] = df[["matches", "goals", "assists"]].fillna(0).astype(int)
     df["points"] = df["goals"] + df["assists"]
@@ -413,10 +383,6 @@ def build_team_report_bytes(team_name, rows, official_stats=None, league_avg=Non
     return buf.read()
 
 
-# ---------------------------------------------------------------
-# WIDOKI (strony interfejsu)
-# ---------------------------------------------------------------
-
 @app.route("/")
 def index():
     conn = get_db()
@@ -478,9 +444,6 @@ def add_player(team_id):
 
 @app.route("/team/<int:team_id>/generate", methods=["POST"])
 def generate_team_report(team_id):
-    """Raport całej drużyny: dla każdego zawodnika bierze jego NAJNOWSZY
-    wpis statystyk (player_stats), pandas liczy wskaźniki i ranking,
-    wynik trafia jako BLOB do tabeli team_reports."""
     conn = get_db()
     team = conn.execute("SELECT * FROM teams WHERE team_id=?", (team_id,)).fetchone()
     rows = conn.execute(
@@ -497,8 +460,6 @@ def generate_team_report(team_id):
         "SELECT * FROM team_official_stats WHERE team_id=?", (team_id,)
     ).fetchone()
 
-    # średnia ligowa (bramki strzelone/stracone na mecz) liczona pandas po
-    # wszystkich drużynach, które mają pełne oficjalne statystyki sezonu
     league_rows = conn.execute(
         "SELECT goals_for, goals_against, matches FROM team_official_stats WHERE matches IS NOT NULL"
     ).fetchall()
@@ -556,11 +517,6 @@ def player_detail(player_id):
 
 @app.route("/player/<int:player_id>/generate", methods=["POST"])
 def generate(player_id):
-    """To jest guzik 'Generuj':
-    - bierze statystyki wpisane w formularzu
-    - woła Pythona (pandas), który liczy wskaźniki i tworzy plik Word
-    - insertuje go do tabeli generated_reports
-    """
     matches = int(request.form["matches"])
     goals = int(request.form["goals"])
     assists = int(request.form["assists"])
@@ -572,18 +528,15 @@ def generate(player_id):
         "WHERE pl.player_id=?", (player_id,)
     ).fetchone()
 
-    # zapisz wpisane statystyki (player_stats)
     conn.execute(
         "INSERT INTO player_stats (player_id, matches, goals, assists) VALUES (?, ?, ?, ?)",
         (player_id, matches, goals, assists),
     )
 
-    # wygeneruj plik Word w Pythonie (pandas)
     file_bytes = build_report_bytes(player["team_name"], player["player_name"],
                                      player["position"], matches, goals, assists)
     file_name = f"{player['player_name']}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
 
-    # insert do tabeli generated_reports (BLOB)
     conn.execute(
         "INSERT INTO generated_reports (player_id, file_name, file_blob) VALUES (?, ?, ?)",
         (player_id, file_name, file_bytes),

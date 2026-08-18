@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ player['player_name'] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% include "_header.html" %}
+    <div class="page">
+        <a class="back" href="{{ url_for('team_detail', team_id=player['team_id']) }}">&larr; {{ player['team_name'] }}</a>
+
+        {% set logo = team_logo(player['team_name']) %}
+        <div class="hero{% if logo %} hero-with-logo{% endif %}">
+            {% if logo %}
+            <img class="hero-logo" src="{{ url_for('static', filename='logos/' + logo) }}" alt="{{ player['team_name'] }}">
+            {% endif %}
+            <div>
+                <div class="kicker">Zawodnik</div>
+                <h1>{{ player['player_name'] }}</h1>
+                <div class="meta">{{ player['team_name'] }}{% if player['position'] %} &middot; {{ player['position'] }}{% endif %}</div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Statystyki</h2>
+        <div class="panel">
+            <form method="post" action="{{ url_for('generate', player_id=player['player_id']) }}">
+                <div class="stats-grid">
+                    <div>
+                        <label class="field-label">Mecze</label>
+                        <input type="number" name="matches" required>
+                    </div>
+                    <div>
+                        <label class="field-label">Gole</label>
+                        <input type="number" name="goals" required>
+                    </div>
+                    <div>
+                        <label class="field-label">Asysty</label>
+                        <input type="number" name="assists" required>
+                    </div>
+                </div>
+                <div style="margin-top: 18px;">
+                    <button type="submit">⚡ Generuj raport</button>
+                </div>
+            </form>
+        </div>
+
+        <h2 class="section-title">Wygenerowane raporty</h2>
+        <div class="panel">
+            <ul class="report-list">
+                {% for r in reports %}
+                <li>
+                    <span class="file-name">{{ r['file_name'] }}<span class="timestamp">({{ r['generated_at'] }})</span></span>
+                    <a class="download" href="{{ url_for('download', report_id=r['report_id']) }}">Pobierz</a>
+                </li>
+                {% else %}
+                <li style="justify-content: center; color: var(--text-muted);">Brak jeszcze raportów dla tego zawodnika.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% include "_footer.html" %}
+</body>
+</html>

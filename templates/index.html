@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zawodnicy futsalu</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% include "_header.html" %}
+    <div class="page">
+        <h2 class="section-title" style="margin-top: 0;">Drużyny &middot; {{ teams|length }}</h2>
+        <div class="grid">
+            {% for t in teams %}
+            {% set logo = team_logo(t['team_name']) %}
+            <a class="card team-card" href="{{ url_for('team_detail', team_id=t['team_id']) }}">
+                {% if logo %}
+                <img class="badge badge-logo" src="{{ url_for('static', filename='logos/' + logo) }}" alt="{{ t['team_name'] }}">
+                {% else %}
+                <div class="badge">{{ t['team_name'][0]|upper }}</div>
+                {% endif %}
+                <div>
+                    <div class="name">{{ t['team_name'] }}</div>
+                    <div class="count">{{ t['player_count'] }} zawodników</div>
+                </div>
+            </a>
+            {% else %}
+            <div class="empty">Brak drużyn - dodaj pierwszą poniżej.</div>
+            {% endfor %}
+        </div>
+
+        <h2 class="section-title">Dodaj nową drużynę</h2>
+        <div class="panel">
+            <form class="inline-form" method="post" action="{{ url_for('add_team') }}">
+                <input type="text" name="team_name" placeholder="Nazwa drużyny" required>
+                <button type="submit">Dodaj drużynę</button>
+            </form>
+        </div>
+    </div>
+    {% include "_footer.html" %}
+</body>
+</html>

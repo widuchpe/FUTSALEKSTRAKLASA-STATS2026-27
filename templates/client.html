@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ team['team_name'] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {% include "_header.html" %}
+    <div class="page">
+        <a class="back" href="{{ url_for('index') }}">&larr; wszystkie drużyny</a>
+
+        {% set logo = team_logo(team['team_name']) %}
+        <div class="hero{% if logo %} hero-with-logo{% endif %}">
+            {% if logo %}
+            <img class="hero-logo" src="{{ url_for('static', filename='logos/' + logo) }}" alt="{{ team['team_name'] }}">
+            {% endif %}
+            <div>
+                <div class="kicker">Drużyna</div>
+                <h1>{{ team['team_name'] }}</h1>
+                <div class="meta">{{ players|length }} zawodników w kadrze</div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Oficjalne statystyki ligowe {% if official_stats and official_stats['matches'] %}({{ official_stats['season'] }}){% endif %}</h2>
+        <div class="panel">
+            {% if official_stats and official_stats['matches'] %}
+            <div class="stats-grid">
+                <div class="stat-tile">
+                    <div class="stat-value">{{ official_stats['position'] }}.</div>
+                    <div class="stat-label">Miejsce</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-value">{{ official_stats['points'] }}</div>
+                    <div class="stat-label">Punkty</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-value">{{ official_stats['wins'] }}-{{ official_stats['draws'] }}-{{ official_stats['losses'] }}</div>
+                    <div class="stat-label">Bilans W-R-P</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-value">{{ official_stats['goals_for'] }}:{{ official_stats['goals_against'] }}</div>
+                    <div class="stat-label">Bramki</div>
+                </div>
+            </div>
+            {% else %}
+            <p style="margin: 0; color: var(--text-muted); font-size: 13.5px;">
+                {{ (official_stats['note'] if official_stats else None) or "Brak oficjalnych statystyk ligowych dla tej drużyny." }}
+            </p>
+            {% endif %}
+        </div>
+
+        <h2 class="section-title">Najbliższe mecze</h2>
+        <div class="panel">
+            <ul class="report-list">
+                {% for f in fixtures %}
+                <li>
+                    <span class="file-name">Kolejka {{ f['round'] }}: {{ f['opponent'] }}<span class="timestamp">({{ f['match_date'] }})</span></span>
+                    <span class="pill">{{ f['venue'] }}</span>
+                </li>
+                {% else %}
+                <li style="justify-content: center; color: var(--text-muted);">Brak terminarza dla tej drużyny.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <h2 class="section-title">Zawodnicy</h2>
+        <div class="grid">
+            {% for p in players %}
+            <a class="card player-card" href="{{ url_for('player_detail', player_id=p['player_id']) }}">
+                <div class="avatar">{{ p['player_name'][0]|upper }}</div>
+                <div>
+                    <div class="name">{{ p['player_name'] }}</div>
+                    {% if p['position'] %}<span class="pill">{{ p['position'] }}</span>{% endif %}
+                </div>
+            </a>
+            {% else %}
+            <div class="empty">Brak zawodników - dodaj pierwszego poniżej.</div>
+            {% endfor %}
+        </div>
+
+        <h2 class="section-title">Dodaj nowego zawodnika</h2>
+        <div class="panel">
+            <form class="inline-form" method="post" action="{{ url_for('add_player', team_id=team['team_id']) }}">
+                <input type="text" name="player_name" placeholder="Imię i nazwisko" required>
+                <input type="text" name="position" placeholder="Pozycja (np. pivot)">
+                <button type="submit">Dodaj zawodnika</button>
+            </form>
+        </div>
+
+        <h2 class="section-title">Raport całej drużyny</h2>
+        <div class="panel">
+            <p style="margin: 0 0 4px; color: var(--text-muted); font-size: 13.5px;">
+                Zbiorczy raport (ranking, gole/mecz, najlepszy strzelec) na podstawie
+                najnowszych statystyk każdego zawodnika.
+            </p>
+            <form method="post" action="{{ url_for('generate_team_report', team_id=team['team_id']) }}">
+                <div style="margin-top: 14px;">
+                    <button type="submit">⚡ Generuj raport drużyny</button>
+                </div>
+            </form>
+
+            <ul class="report-list" style="margin-top: 18px;">
+                {% for r in team_reports %}
+                <li>
+                    <span class="file-name">{{ r['file_name'] }}<span class="timestamp">({{ r['generated_at'] }})</span></span>
+                    <a class="download" href="{{ url_for('download_team_report', team_report_id=r['team_report_id']) }}">Pobierz</a>
+                </li>
+                {% else %}
+                <li style="justify-content: center; color: var(--text-muted);">Brak jeszcze raportów dla tej drużyny.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% include "_footer.html" %}
+</body>
+</html>
